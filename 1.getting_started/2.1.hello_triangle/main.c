@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#define goto_defer(value) do { exitCode = (value); goto defer; } while(0)
+#define goto_defer(defer, value) do {exitCode = (value); goto defer;} while(0)
 
 const char *vertexShaderSource = "#version 330 core\n"
 "layout (location = 0) in vec3 aPos;\n"
@@ -19,6 +19,7 @@ const char *fragmentShaderSource = "#version 330 core\n"
 
 void onWindowResize(GLFWwindow *window, int width, int height)
 {
+	(void)window;
 	glViewport(0, 0, width, height);
 }
 
@@ -35,7 +36,6 @@ int main(void)
 		0.0f, 0.5f, 0.0f
 	};
 
-	int glLoaded = 0;
 	unsigned int VAO, VBO;
 	unsigned int vertexShader, fragmentShader, shaderProgram;
 
@@ -49,15 +49,14 @@ int main(void)
 	window = glfwCreateWindow(800, 600, "LearnOpenGL", NULL, NULL);
 	if (!window) {
 		fprintf(stderr, "Failed to open window\n");
-		goto_defer(-1);
+		goto_defer(defer_glfw, -1);
 	}
 	glfwMakeContextCurrent(window);
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
 		fprintf(stderr, "Failed to initialize GLAD\n");
-		goto_defer(-1);
+		goto_defer(defer_glfw, -1);
 	}
-	glLoaded = 1;
 	glfwSetFramebufferSizeCallback(window, onWindowResize);
 
 	/* shader creation
@@ -145,12 +144,11 @@ int main(void)
 		glfwPollEvents();
 	}
 
- defer:
-	if (glLoaded) {
-		glDeleteVertexArrays(1, &VAO);
-		glDeleteBuffers(1, &VBO);
-		glDeleteProgram(shaderProgram);
-	}
+	glDeleteVertexArrays(1, &VAO);
+	glDeleteBuffers(1, &VBO);
+	glDeleteProgram(shaderProgram);
+
+defer_glfw:
 	glfwTerminate();
 	return exitCode;
 }
